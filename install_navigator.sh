@@ -53,11 +53,18 @@ mkdir -p "${REPO_FOLDER}/runs" "${REPO_FOLDER}/inputs" "${REPO_FOLDER}/databases
 # An empty license placeholder keeps the read-only compose mount valid before a
 # real license arrives. `machine-id` works against it; `verify-license` will
 # report "no license" until you install one.
-[ -e "${REPO_FOLDER}/license.json" ] || : > "${REPO_FOLDER}/license.json"
+[ -e "${REPO_FOLDER}/license.json" ] || (umask 077 && : > "${REPO_FOLDER}/license.json")
 # Likewise for the database install key: an empty placeholder keeps the
 # read-only mount valid. `navigator data install` needs the real key (delivered
 # by Deep-MedChem); every other command works without it.
-[ -e "${REPO_FOLDER}/db_install.key" ] || : > "${REPO_FOLDER}/db_install.key"
+[ -e "${REPO_FOLDER}/db_install.key" ] || (umask 077 && : > "${REPO_FOLDER}/db_install.key")
+# The container runs as the user recorded above. When that is you, the license
+# and the key are yours alone to read; this also tightens an earlier install.
+if [ "$(grep -E '^DMC_NAV_UID=' "${REPO_FOLDER}/.env" | tail -1 | cut -d= -f2- || true)" = "$(id -u)" ]; then
+  for f in "${REPO_FOLDER}/license.json" "${REPO_FOLDER}/db_install.key"; do
+    [ -O "$f" ] && chmod 0600 "$f"
+  done
+fi
 
 # ── record repo path for the `navigator` command ─────────────────────────────
 cat > "${CONFIG_DIR}/env.sh" <<EOF

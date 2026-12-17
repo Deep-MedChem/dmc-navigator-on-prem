@@ -45,7 +45,7 @@ _ensure_dirs() {
   case "$key_file" in /*) : ;; *) key_file="${REPO_FOLDER}/${key_file#./}" ;; esac
   mkdir -p "$runs" "$inputs" "$databases"
   # Keep the read-only install-key bind mount valid even before the key arrives.
-  [ -e "$key_file" ] || : > "$key_file"
+  [ -e "$key_file" ] || (umask 077 && : > "$key_file")
 }
 _ensure_dirs
 

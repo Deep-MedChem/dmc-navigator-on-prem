@@ -28,6 +28,14 @@ PY
 fi
 
 cp "$SRC" "$DEST"
-chmod 0644 "$DEST"
+# Owner-only when the container runs as this user (DMC_NAV_UID in .env, set by
+# the installer), which is the normal case. Otherwise the container still has
+# to read the file, so it stays readable.
+RUN_UID="$(grep -E '^DMC_NAV_UID=' "${REPO_FOLDER}/.env" 2>/dev/null | tail -1 | cut -d= -f2- || true)"
+if [ "${RUN_UID:-}" = "$(id -u)" ]; then
+  chmod 0600 "$DEST"
+else
+  chmod 0644 "$DEST"
+fi
 echo "Installed license -> $DEST"
 echo "Now run: navigator verify-license"
